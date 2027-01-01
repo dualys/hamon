@@ -1,4 +1,5 @@
 #include <hamon/job.hpp>
+#include <hamon/resource_manager.hpp>
 #include <hamon/runtime.hpp>
 
 #include <cassert>
@@ -15,7 +16,7 @@ int main() {
     }
     assert(rejected_empty_command);
 
-    const auto process = runtime.launch({
+    auto process = runtime.launch({
         .executable = "true",
         .arguments = {}
     });
@@ -59,4 +60,28 @@ int main() {
         rejected_cycle = true;
     }
     assert(rejected_cycle);
+
+    hamon::ResourceManager resources({
+        .cpu_ids = {0, 1, 2, 3},
+        .memory_budget_bytes = 1024,
+        .process_budget = 4
+    });
+    resources.reserve("task-a", {
+        .cpu_affinity = {0, 1},
+        .memory_limit_bytes = 512,
+        .process_limit = 2
+    });
+    assert(resources.usage().reserved_memory_bytes == 512);
+    assert(resources.usage().reserved_processes == 2);
+
+    bool rejected_overcommit = false;
+    try {
+        resources.reserve("task-b", {.memory_limit_bytes = 600});
+    } catch (const std::runtime_error&) {
+        rejected_overcommit = true;
+    }
+    assert(rejected_overcommit);
+    assert(resources.release("task-a"));
+    assert(!resources.release("task-a"));
+    assert(resources.usage().active_reservations == 0);
 }
