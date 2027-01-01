@@ -14,6 +14,7 @@ add_library(hamon
     src/runtime.cpp
     src/job.cpp
     src/resource_manager.cpp
+    src/resource_backend_posix.cpp
 )
 add_library(Hamon::hamon ALIAS hamon)
 
@@ -28,6 +29,8 @@ target_compile_options(hamon PRIVATE -Wall -Wextra -Wpedantic)
 if(HAMON_BUILD_EXAMPLES)
     add_executable(hamon_run_process examples/run_process.cpp)
     target_link_libraries(hamon_run_process PRIVATE Hamon::hamon)
+    add_executable(hamon_run_process_with_resources examples/run_process_with_resources.cpp)
+    target_link_libraries(hamon_run_process_with_resources PRIVATE Hamon::hamon)
 endif()
 
 if(BUILD_TESTING AND HAMON_BUILD_TESTS)
