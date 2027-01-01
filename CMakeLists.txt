@@ -12,6 +12,7 @@ endif()
 add_library(hamon
     src/process.cpp
     src/runtime.cpp
+    src/job.cpp
 )
 add_library(Hamon::hamon ALIAS hamon)
 
