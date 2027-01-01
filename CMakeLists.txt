@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.20)
+project(Hamon VERSION 0.2.0 LANGUAGES CXX)
+
+include(CTest)
+option(HAMON_BUILD_EXAMPLES "Build Hamon examples" ON)
+option(HAMON_BUILD_TESTS "Build Hamon tests" ON)
+
+add_library(hamon
+    src/process.cpp
+    src/runtime.cpp
+)
+add_library(Hamon::hamon ALIAS hamon)
+
+target_compile_features(hamon PUBLIC cxx_std_20)
+target_include_directories(hamon
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+target_compile_options(hamon PRIVATE -Wall -Wextra -Wpedantic)
+
+if(UNIX)
+    target_link_libraries(hamon PUBLIC)
+else()
+    message(FATAL_ERROR "Hamon v0.2 currently requires a POSIX platform.")
+endif()
+
+if(HAMON_BUILD_EXAMPLES)
+    add_executable(hamon_run_process examples/run_process.cpp)
+    target_link_libraries(hamon_run_process PRIVATE Hamon::hamon)
+endif()
+
+if(BUILD_TESTING AND HAMON_BUILD_TESTS)
+    add_executable(hamon_process_tests tests/process_tests.cpp)
+    target_link_libraries(hamon_process_tests PRIVATE Hamon::hamon)
+    add_test(NAME hamon_process_tests COMMAND hamon_process_tests)
+endif()
