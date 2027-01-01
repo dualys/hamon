@@ -5,6 +5,10 @@ include(CTest)
 option(HAMON_BUILD_EXAMPLES "Build Hamon examples" ON)
 option(HAMON_BUILD_TESTS "Build Hamon tests" ON)
 
+if(NOT UNIX)
+    message(FATAL_ERROR "Hamon v0.2 currently requires a POSIX platform.")
+endif()
+
 add_library(hamon
     src/process.cpp
     src/runtime.cpp
@@ -18,12 +22,6 @@ target_include_directories(hamon
         $<INSTALL_INTERFACE:include>
 )
 target_compile_options(hamon PRIVATE -Wall -Wextra -Wpedantic)
-
-if(UNIX)
-    target_link_libraries(hamon PUBLIC)
-else()
-    message(FATAL_ERROR "Hamon v0.2 currently requires a POSIX platform.")
-endif()
 
 if(HAMON_BUILD_EXAMPLES)
     add_executable(hamon_run_process examples/run_process.cpp)
