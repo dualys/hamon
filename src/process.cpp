@@ -22,6 +22,10 @@ struct Process::Impl {
 
 Process::Process(std::shared_ptr<Impl> impl) : impl_(std::move(impl)) {}
 
+Process Process::adopt(int process_id) {
+    return Process(std::make_shared<Impl>(static_cast<pid_t>(process_id)));
+}
+
 bool Process::valid() const noexcept {
     return static_cast<bool>(impl_);
 }
