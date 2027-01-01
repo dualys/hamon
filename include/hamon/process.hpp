@@ -39,6 +39,7 @@ public:
 private:
     struct Impl;
     explicit Process(std::shared_ptr<Impl> impl);
+    [[nodiscard]] static Process adopt(int process_id);
     std::shared_ptr<Impl> impl_;
 
     friend class Runtime;
