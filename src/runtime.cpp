@@ -19,7 +19,7 @@ Process Runtime::launch(const ProcessSpec& spec) const {
     pid_t child = -1;
     const int error = ::posix_spawnp(&child, spec.executable.c_str(), nullptr, nullptr, argv.data(), environ);
     if (error != 0) throw std::system_error(error, std::generic_category(), "posix_spawnp");
-    return Process(std::make_shared<Process::Impl>(child));
+    return Process::adopt(static_cast<int>(child));
 }
 ResourceLaunchResult Runtime::launch(const ProcessSpec& spec, const ResourceSet& resources,
                                      ResourceBackend& backend) const {
