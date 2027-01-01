@@ -197,18 +197,10 @@ JobRunResult JobRunner::run(const Job& job,
             (!launched_any || active.size() >= max_parallelism ||
              stopping || pending.empty())) {
             active.front().future.wait();
-        } else if (!active.empty() && !pending.empty() && !launched_any) {
-            active.front().future.wait();
-        } else if (active.empty() && !pending.empty() && !stopping) {
-            const TaskSpec& task = *pending.front();
-            Execution failed = make_execution(job.id(), task);
-            failed.state = ExecutionState::failed;
-            failed.error = "No runnable task could be admitted by the resource manager";
-            states.emplace(task.id, failed.state);
-            report.executions.push_back(std::move(failed));
-            pending.erase(pending.begin());
-            stopping = true;
         }
+        // If active is empty and pending is non-empty, the next iteration
+        // must try the newly-unblocked task. Do not classify it as a resource
+        // admission failure here: that decision belongs to reserve() above.
     }
 
     report.succeeded = std::all_of(
