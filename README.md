@@ -7,18 +7,19 @@ local processes, and managing explicit resource reservations.
 
 Implemented: C++20/CMake library; local process creation via `posix_spawnp`;
 process state/wait/SIGTERM; Job and Task declarations with dependency-cycle
-validation; a sequential dependency-aware local JobRunner; runtime-local
-resource reservation accounting; resource backend reports; CPU affinity
-application on Linux and FreeBSD after process creation.
+validation; a bounded-concurrency dependency-aware local JobRunner;
+runtime-local resource reservation accounting; resource backend reports; CPU
+affinity application on Linux and FreeBSD after process creation.
 
-Not implemented: concurrent task scheduling; distributed execution; kernel
-memory or process-count limits; CPU affinity guaranteed before child startup;
-full sandboxing, namespaces, jails or container isolation.
+Not implemented: distributed execution; kernel memory or process-count limits;
+CPU affinity guaranteed before child startup; full sandboxing, namespaces,
+jails or container isolation.
 
-The JobRunner executes one task at a time. A task starts only after all its
-dependencies have succeeded. The first failure stops the job and marks tasks
-not yet started as cancelled. Resource reservations are released after each
-task finishes.
+The JobRunner accepts a maximum parallelism value (default: 1). Ready tasks
+may run concurrently up to that limit. A task starts only after all its
+dependencies have succeeded. On the first failure, no new tasks are launched;
+already-running tasks are allowed to finish, and tasks not yet started are
+marked cancelled. Resource reservations are released when each process ends.
 
 Reservations are Hamon bookkeeping and do not impose kernel limits.
 
@@ -54,9 +55,9 @@ The JobRunner refuses to continue a task when a requested resource constraint
 is reported as unsupported or failed. It terminates that process and records
 a failed Execution. This does not remove the documented post-spawn race.
 
-Call `Process::wait()` to collect the exit status and reap the child. There is
-no asynchronous supervisor or background reaper in this version. Keep the
-Process handle and wait for it.
+Call `Process::wait()` to collect the exit status and reap the child. The
+JobRunner waits for every process it launches before returning; there is no
+independent background supervisor or reaper.
 
 ## Job execution
 
@@ -84,12 +85,14 @@ hamon::Runtime runtime;
 hamon::ResourceManager resources;
 hamon::PosixResourceBackend backend;
 hamon::JobRunner runner;
-auto result = runner.run(job, runtime, resources, backend);
+auto result = runner.run(job, runtime, resources, backend, 4);
 ```
 
-Inspect each `Execution` in `result.executions` for its state, process
-result, resource report and error. `result.succeeded` is true only when all
-tasks completed successfully.
+The last argument sets the maximum number of concurrent processes. Inspect
+each `Execution` in `result.executions` for its state, process result,
+resource report and error. Completion records are returned in completion
+order; dependent tasks still wait for all dependencies to succeed.
+`result.succeeded` is true only when all tasks completed successfully.
 
 ## Process API sketch
 
