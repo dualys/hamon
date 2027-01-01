@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <future>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -64,7 +65,6 @@ JobRunResult JobRunner::run(const Job& job,
     while (!pending.empty() || !active.empty()) {
         bool launched_any = false;
 
-        // Start ready tasks while slots and declared resource budgets permit.
         while (!stopping && active.size() < max_parallelism) {
             auto ready = std::find_if(
                 pending.begin(), pending.end(),
@@ -84,7 +84,6 @@ JobRunResult JobRunner::run(const Job& job,
                 resources.reserve(execution.id, task.resources);
             } catch (const std::runtime_error&) {
                 // A known budget may become available when an active task ends.
-                // If nothing is active, this request can never be admitted.
                 if (!active.empty()) {
                     break;
                 }
@@ -104,6 +103,7 @@ JobRunResult JobRunner::run(const Job& job,
             }
 
             pending.erase(ready);
+            std::shared_ptr<Process> process_handle;
             try {
                 auto launched = runtime.launch(task.process, task.resources, backend);
                 execution.resources = launched.resources;
@@ -123,14 +123,16 @@ JobRunResult JobRunner::run(const Job& job,
 
                 execution.state = ExecutionState::running;
                 const std::string reservation_id = execution.id;
+                process_handle =
+                    std::make_shared<Process>(std::move(launched.process));
                 auto future = std::async(
                     std::launch::async,
-                    [process = std::move(launched.process),
-                     execution = std::move(execution),
+                    [process_handle,
+                     execution = execution,
                      &resources,
                      reservation_id]() mutable {
                         try {
-                            execution.result = process.wait();
+                            execution.result = process_handle->wait();
                             execution.state =
                                 execution.result->exited_normally &&
                                         execution.result->exit_code == 0
@@ -149,6 +151,12 @@ JobRunResult JobRunner::run(const Job& job,
                 active.push_back({task.id, std::move(future)});
                 launched_any = true;
             } catch (const std::exception& error) {
+                if (process_handle && process_handle->valid()) {
+                    try {
+                        (void)process_handle->wait();
+                    } catch (...) {
+                    }
+                }
                 (void)resources.release(execution.id);
                 execution.state = ExecutionState::failed;
                 execution.error = error.what();
@@ -159,8 +167,6 @@ JobRunResult JobRunner::run(const Job& job,
             }
         }
 
-        // Collect every completed process. Completion order is intentionally
-        // reflected in the report; dependencies use task IDs, not vector order.
         for (std::size_t i = 0; i < active.size();) {
             if (active[i].future.wait_for(std::chrono::milliseconds(0)) ==
                 std::future_status::ready) {
@@ -187,16 +193,13 @@ JobRunResult JobRunner::run(const Job& job,
             pending.clear();
         }
 
-        if (!active.empty() && (!launched_any || active.size() >= max_parallelism ||
-                                stopping || pending.empty())) {
-            // Block on one active process instead of busy-spinning. Other
-            // completed futures are collected at the top of the next pass.
+        if (!active.empty() &&
+            (!launched_any || active.size() >= max_parallelism ||
+             stopping || pending.empty())) {
             active.front().future.wait();
         } else if (!active.empty() && !pending.empty() && !launched_any) {
             active.front().future.wait();
         } else if (active.empty() && !pending.empty() && !stopping) {
-            // No active task can release resources and no ready task was
-            // admitted: fail rather than deadlock on an impossible request.
             const TaskSpec& task = *pending.front();
             Execution failed = make_execution(job.id(), task);
             failed.state = ExecutionState::failed;
