@@ -13,6 +13,7 @@ add_library(hamon
     src/process.cpp
     src/runtime.cpp
     src/job.cpp
+    src/job_runner.cpp
     src/resource_manager.cpp
     src/resource_backend_posix.cpp
 )
@@ -31,6 +32,8 @@ if(HAMON_BUILD_EXAMPLES)
     target_link_libraries(hamon_run_process PRIVATE Hamon::hamon)
     add_executable(hamon_run_process_with_resources examples/run_process_with_resources.cpp)
     target_link_libraries(hamon_run_process_with_resources PRIVATE Hamon::hamon)
+    add_executable(hamon_run_job examples/run_job.cpp)
+    target_link_libraries(hamon_run_job PRIVATE Hamon::hamon)
 endif()
 
 if(BUILD_TESTING AND HAMON_BUILD_TESTS)
