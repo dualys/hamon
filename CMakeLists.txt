@@ -40,4 +40,8 @@ if(BUILD_TESTING AND HAMON_BUILD_TESTS)
     add_executable(hamon_process_tests tests/process_tests.cpp)
     target_link_libraries(hamon_process_tests PRIVATE Hamon::hamon)
     add_test(NAME hamon_process_tests COMMAND hamon_process_tests)
+
+    add_executable(hamon_job_runner_tests tests/job_runner_tests.cpp)
+    target_link_libraries(hamon_job_runner_tests PRIVATE Hamon::hamon)
+    add_test(NAME hamon_job_runner_tests COMMAND hamon_job_runner_tests)
 endif()
