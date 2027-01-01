@@ -4,7 +4,7 @@
 
 int main() {
     hamon::Runtime runtime;
-    const hamon::Process process = runtime.launch({
+    hamon::Process process = runtime.launch({
         .executable = "echo",
         .arguments = {"Hello from Hamon"}
     });
