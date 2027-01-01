@@ -1,6 +1,7 @@
 #pragma once
 
 #include <hamon/process.hpp>
+#include <hamon/resource_backend.hpp>
 
 #include <optional>
 #include <string>
@@ -23,6 +24,8 @@ struct Execution {
     std::string task_id;
     ExecutionState state{ExecutionState::pending};
     std::optional<ProcessResult> result;
+    std::optional<ResourceApplyReport> resources;
+    std::string error;
 };
 
 } // namespace hamon
