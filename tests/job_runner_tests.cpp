@@ -4,7 +4,6 @@
 #include <cassert>
 #include <chrono>
 #include <stdexcept>
-#include <string>
 
 int main() {
     hamon::Runtime runtime;
@@ -65,12 +64,12 @@ int main() {
     hamon::Job parallel("parallel-job");
     parallel.add_task({
         .id = "one", .name = "One",
-        .process = {.executable = "sleep", .arguments = {"0.4"}},
+        .process = {.executable = "sleep", .arguments = {"0.6"}},
         .resources = {}, .dependencies = {}
     });
     parallel.add_task({
         .id = "two", .name = "Two",
-        .process = {.executable = "sleep", .arguments = {"0.4"}},
+        .process = {.executable = "sleep", .arguments = {"0.6"}},
         .resources = {}, .dependencies = {}
     });
     parallel.add_task({
@@ -84,7 +83,7 @@ int main() {
     const auto elapsed = std::chrono::steady_clock::now() - start;
     assert(concurrent.succeeded);
     assert(concurrent.executions.size() == 3);
-    assert(elapsed < std::chrono::milliseconds(750));
+    assert(elapsed < std::chrono::milliseconds(1000));
     assert(concurrent.executions.back().task_id == "join");
     assert(resources.usage().active_reservations == 0);
 
