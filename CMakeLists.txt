@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(Hamon VERSION 0.2.0 LANGUAGES CXX)
 
 include(CTest)
+find_package(Threads REQUIRED)
 option(HAMON_BUILD_EXAMPLES "Build Hamon examples" ON)
 option(HAMON_BUILD_TESTS "Build Hamon tests" ON)
 
@@ -26,6 +27,7 @@ target_include_directories(hamon
         $<INSTALL_INTERFACE:include>
 )
 target_compile_options(hamon PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(hamon PUBLIC Threads::Threads)
 
 if(HAMON_BUILD_EXAMPLES)
     add_executable(hamon_run_process examples/run_process.cpp)
