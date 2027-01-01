@@ -2,6 +2,9 @@
 #include <hamon/resource_backend_posix.hpp>
 
 #include <cassert>
+#include <chrono>
+#include <stdexcept>
+#include <string>
 
 int main() {
     hamon::Runtime runtime;
@@ -58,4 +61,38 @@ int main() {
     assert(failed.executions[1].task_id == "dependent");
     assert(failed.executions[1].state == hamon::ExecutionState::cancelled);
     assert(resources.usage().active_reservations == 0);
+
+    hamon::Job parallel("parallel-job");
+    parallel.add_task({
+        .id = "one", .name = "One",
+        .process = {.executable = "sleep", .arguments = {"0.4"}},
+        .resources = {}, .dependencies = {}
+    });
+    parallel.add_task({
+        .id = "two", .name = "Two",
+        .process = {.executable = "sleep", .arguments = {"0.4"}},
+        .resources = {}, .dependencies = {}
+    });
+    parallel.add_task({
+        .id = "join", .name = "Join",
+        .process = {.executable = "true"},
+        .resources = {}, .dependencies = {"one", "two"}
+    });
+
+    const auto start = std::chrono::steady_clock::now();
+    const auto concurrent = runner.run(parallel, runtime, resources, backend, 2);
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    assert(concurrent.succeeded);
+    assert(concurrent.executions.size() == 3);
+    assert(elapsed < std::chrono::milliseconds(750));
+    assert(concurrent.executions.back().task_id == "join");
+    assert(resources.usage().active_reservations == 0);
+
+    bool rejected_zero_parallelism = false;
+    try {
+        (void)runner.run(job, runtime, resources, backend, 0);
+    } catch (const std::invalid_argument&) {
+        rejected_zero_parallelism = true;
+    }
+    assert(rejected_zero_parallelism);
 }
