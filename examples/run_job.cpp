@@ -35,7 +35,8 @@ int main() {
     hamon::PosixResourceBackend backend;
     hamon::JobRunner runner;
 
-    const auto result = runner.run(job, runtime, resources, backend);
+    // Up to two independent processes may run at the same time.
+    const auto result = runner.run(job, runtime, resources, backend, 2);
     for (const auto& execution : result.executions) {
         std::cout << execution.task_id << ": ";
         switch (execution.state) {
