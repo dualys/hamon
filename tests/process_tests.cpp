@@ -1,5 +1,6 @@
 #include <hamon/job.hpp>
 #include <hamon/resource_manager.hpp>
+#include <hamon/resource_backend_posix.hpp>
 #include <hamon/runtime.hpp>
 
 #include <cassert>
@@ -84,4 +85,14 @@ int main() {
     assert(resources.release("task-a"));
     assert(!resources.release("task-a"));
     assert(resources.usage().active_reservations == 0);
+
+    hamon::PosixResourceBackend backend;
+    auto limited = runtime.launch(
+        {.executable = "true", .arguments = {}},
+        {.cpu_affinity = {}, .memory_limit_bytes = 4096, .process_limit = {}},
+        backend);
+    assert(limited.resources.memory_limit.status == hamon::ResourceApplyStatus::unsupported);
+    assert(!limited.resources.all_requested_enforced());
+    const auto limited_result = limited.process.wait();
+    assert(limited_result.exited_normally && limited_result.exit_code == 0);
 }
